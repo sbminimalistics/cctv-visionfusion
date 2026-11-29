@@ -296,3 +296,8 @@ variable "backend_log_level" {
   type        = string
   default     = "warn"
 }
+
+variable "resources_dir" {
+  type        = string
+  default = "../../../resources"
+}

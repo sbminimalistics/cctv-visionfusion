@@ -70,6 +70,8 @@ module "stack" {
   backend_db_log_level = var.backend_db_log_level
   backend_log_level = var.backend_log_level
 
+  resources_dir = var.resources_dir
+
   depends_on=[
     terraform_data.remote_cv_build
   ]

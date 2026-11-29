@@ -319,3 +319,8 @@ variable "backend_log_level" {
   type        = string
   description = "backend log level"
 }
+
+variable "resources_dir" {
+  type        = string
+  description = "relative directory setup resource files"
+}

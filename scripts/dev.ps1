@@ -53,69 +53,39 @@ if (-not (Test-Path -Path "${env:SEAWEED_HOST_PATH}")) {
 
 # SeaweedFS includes a native, lightweight administration tool called 'wed' or 's3.config' 
 # we can create a config file directly on Windows host path that SeaweedFS reads!
-$s3ConfigPath = "${env:SEAWEED_HOST_PATH}\s3.json"
-$s3ConfigContent = @{
-    "identities" = @(
-        # downloader
-        @{
-            "name"        = "downloader_service"
-            "credentials" = @(
-                @{
-                    "accessKey" = "${env:DOWNLOADER_SEAWEED_USER}"
-                    "secretKey" = "${env:DOWNLOADER_SEAWEED_PASS}"
-                }
-            )
-            "actions"     = @("Write", "List", "Tagging")
-            "buckets"     = @("${env:SEAWEED_BUCKET}")
-        },
-        # cv
-        @{
-            "name"        = "cv_service"
-            "credentials" = @(
-                @{
-                    "accessKey" = "${env:CV_SEAWEED_USER}"
-                    "secretKey" = "${env:CV_SEAWEED_PASS}"
-                }
-            )
-            "actions"     = @("Read", "Tagging")
-            "buckets"     = @("${env:SEAWEED_BUCKET}")
-        },
-        # dashboard
-        @{
-            "name"        = "dashboard_ui"
-            "credentials" = @(
-                @{
-                    "accessKey" = "${env:DASHBOARD_SEAWEED_USER}"
-                    "secretKey" = "${env:DASHBOARD_SEAWEED_PASS}"
-                }
-            )
-            "actions"     = @("Read", "List") # No write or delete permissions allowed
-            "buckets"     = @("${env:SEAWEED_BUCKET}")
-        },
-        # admin
-        @{
-            "name"        = "admin_user"
-            "credentials" = @(
-                @{
-                    "accessKey" = "${env:SEAWEED_ADMIN_USER}"
-                    "secretKey" = "${env:SEAWEED_ADMIN_PASS}"
-                }
-            )
-            "actions"     = @("Admin", "Read", "Write", "List")
-            # leaving "buckets" out completely gives this user access to ALL buckets
-        }
-    )
-} | ConvertTo-Json -Depth 5
+# build s3 init file
+$downloader_user = ${env:DOWNLOADER_SEAWEED_USER}
+$downloader_pass = ${env:DOWNLOADER_SEAWEED_PASS}
+$bucket= ${env:SEAWEED_BUCKET}
+$cv_user = ${env:CV_SEAWEED_USER}
+$cv_pass = ${env:CV_SEAWEED_PASS}
+$dashboard_user = ${env:DASHBOARD_SEAWEED_USER}
+$dashboard_pass = ${env:DASHBOARD_SEAWEED_PASS}
+$admin_user = ${env:SEAWEED_ADMIN_USER}
+$admin_pass = ${env:SEAWEED_ADMIN_PASS}
 
+$s3ConfigPath = "${env:SEAWEED_HOST_PATH}\s3.json"
+$s3UsersTemplate = "${PSScriptRoot}\..\resources\seaweed\s3.json.tmpl"
+$rawTemplate = Get-Content -Path $s3UsersTemplate -Raw
+$s3ConfigContent = [regex]::Replace($rawTemplate, '\$\{([a-zA-Z0-9_]+)\}', {
+    param($match)
+    $varName = $match.Groups[1].Value
+    $var = Get-Variable -Name $varName -ErrorAction SilentlyContinue
+    if ($null -eq $var) {
+        throw "Template variable `${$varName}` is not defined in script scope."
+    }
+    return $var.Value
+})
 Set-Content -Path $s3ConfigPath -Value $s3ConfigContent
 
+# launch seaweed
 docker run -d --name seaweedfs-dev `
   --network dev-network `
   -p ${env:SEAWEED_MASTER_PORT}:9333 `
   -p ${env:SEAWEED_VOLUME_PORT}:8080 `
   -p ${env:SEAWEED_API_PORT}:8333 `
   -v ${env:SEAWEED_HOST_PATH}:/data `
-  -v "${projectRootDir}/seaweed:/conf" `
+  -v "${projectRootDir}/resources/seaweed:/conf" `
   chrislusf/seaweedfs:latest `
   server -dir=/data -s3 -s3.config=/data/s3.json -s3.allowEmptyFolder=true --lifecycle-configuration /conf/lifecycle.xml
 
@@ -144,13 +114,13 @@ docker run -d --name rmq-dev `
   --network dev-network `
   -p "${rmqPort}:5672" `
   -p 15672:15672 `
-  -v "${PSScriptRoot}/../rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro" `
-  -v "${PSScriptRoot}/../rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro" `
+  -v "${PSScriptRoot}/../resources/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro" `
+  -v "${PSScriptRoot}/../resources/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro" `
   -e "HOME=/tmp" `
   -e "RABBITMQ_ERLANG_COOKIE=local_secret_development_cookie_token_991" `
   rabbitmq:4-management-alpine
 
-# launch postgresql database instance
+# build postgres init file
 $dbName = if (${env:DB_NAME}) { $env:DB_NAME } else {"cctv-vf_database"}
 $dbPort = if (${env:DB_PORT}) { $env:DB_PORT } else {"5432"}
 $backendUser = $env:BACKEND_DB_USER
@@ -163,40 +133,18 @@ $updaterUser = $env:MIGRATION_DB_USER
 $updaterPass = $env:MIGRATION_DB_PASS
 
 $initSqlPath = "${PSScriptRoot}/init-multi-user.sql"
-$sqlContent = @"
--- Create application-specific roles/users
-CREATE USER ${updaterUser} WITH PASSWORD '${updaterPass}';
-CREATE USER ${backendUser} WITH PASSWORD '${backendPass}';
-CREATE USER ${dashboardUser} WITH PASSWORD '${dashboardPass}';
-
--- provision schemas
-CREATE SCHEMA ${backendSchema} AUTHORIZATION ${backendUser};
-CREATE SCHEMA ${dashboardSchema} AUTHORIZATION ${dashboardUser};
-
--- grant the migrator permissions to create things inside both schemas
-GRANT CREATE, USAGE ON SCHEMA ${backendSchema} TO ${updaterUser};
-GRANT CREATE, USAGE ON SCHEMA ${dashboardSchema} TO ${updaterUser};
-
--- grant targeted schema permissions to maintain complete application safety boundaries
-GRANT ALL ON SCHEMA ${backendSchema} TO ${backendUser};
-GRANT ALL ON SCHEMA ${dashboardSchema} TO ${dashboardUser};
-
--- default privileges explicitly by SCHEMA
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${backendSchema} 
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${backendUser};
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${backendSchema}
-    GRANT USAGE, SELECT ON SEQUENCES TO ${backendUser};
-
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${dashboardSchema} 
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${dashboardUser};
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${dashboardSchema}
-    GRANT USAGE, SELECT ON SEQUENCES TO ${dashboardUser};
-
--- set user searrch_path
-ALTER ROLE ${backendUser} SET search_path TO ${backendSchema};
-ALTER ROLE ${dashboardUser} SET search_path TO ${dashboardSchema};
-"@
-Set-Content -Path ${initSqlPath} -Value ${sqlContent} -Encoding UTF8
+$initUsersTemplate = "${PSScriptRoot}\..\resources\sql\postgres-init-users.sql.tmpl"
+$rawTemplate = Get-Content -Path $initUsersTemplate -Raw
+$initSqlContent = [regex]::Replace($rawTemplate, '\$\{([a-zA-Z0-9_]+)\}', {
+    param($match)
+    $varName = $match.Groups[1].Value
+    $var = Get-Variable -Name $varName -ErrorAction SilentlyContinue
+    if ($null -eq $var) {
+        throw "Template variable `${$varName}` is not defined in script scope."
+    }
+    return $var.Value
+})
+Set-Content -Path ${initSqlPath} -Value ${initSqlContent} -Encoding UTF8
 
 # launch postgres
 Write-Host "[dev] starting db-dev postgresql engine with multi-tenant workspace..." -ForegroundColor Gray

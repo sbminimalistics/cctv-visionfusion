@@ -19,7 +19,7 @@ resource "null_resource" "seaweed_remote_setup" {
   }
 
   provisioner "file" {
-    content = templatefile("${path.module}/s3.json.tmpl", {
+    content = templatefile("${path.module}/${var.resources_dir}/seaweed/s3.json.tmpl", {
       downloader_user = var.seaweed_downloader_user
       downloader_pass = var.seaweed_downloader_pass
       cv_user         = var.seaweed_cv_user
@@ -31,6 +31,11 @@ resource "null_resource" "seaweed_remote_setup" {
       bucket          = var.seaweed_bucket
     })
     destination = "${local.seaweed_dir}/config/s3.json"
+  }
+
+  provisioner "file" {
+    content = "${path.module}/${var.resources_dir}/seaweed/lifecycle.xml"
+    destination = "${local.seaweed_dir}/config/lifecycle.json"
   }
 }
 
@@ -63,11 +68,18 @@ resource "docker_container" "seaweedfs" {
     name = docker_network.cctv_vf_net.name
   }
 
-  command = ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+  command = [
+    "server",
+    "-dir=/data",
+    "-s3",
+    "-s3.config=/etc/seaweedfs/s3.json",
+    "-s3.allowEmptyFolder=true",
+    "--lifecycle-configuration=/conf/lifecycle.xml"
+  ]
 
   volumes {
-    host_path      = "${local.seaweed_dir}/config/s3.json"
-    container_path = "/etc/seaweedfs/s3.json"
+    host_path      = "${local.seaweed_dir}/config"
+    container_path = "/etc/seaweedfs"
   }
 
   volumes {

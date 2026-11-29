@@ -94,4 +94,6 @@ module "stack" {
   backend_config_path = var.backend_config_path
   backend_db_log_level = var.backend_db_log_level
   backend_log_level = var.backend_log_level
+
+  resources_dir = var.resources_dir
 }

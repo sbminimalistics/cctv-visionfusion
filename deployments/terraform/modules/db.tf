@@ -25,7 +25,7 @@ resource "null_resource" "db_remote_setup" {
   }
 
   provisioner "file" {
-    content = templatefile("${path.module}/postgres-init-users.sql.tmpl", {
+    content = templatefile("${path.module}/${var.resources_dir}/sql/postgres-init-users.sql.tmpl", {
       backendUser     = var.backend_db_user
       backendPass     = var.backend_db_pass
       backendSchema   = var.backend_db_schema

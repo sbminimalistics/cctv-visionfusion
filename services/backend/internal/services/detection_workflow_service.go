@@ -44,6 +44,7 @@ func (r *DetectionWorkflowService) CompleteDetection(ctx context.Context, data *
 		if err := tx.Events.UpdateStatus(ctxTx, eventUUID, status); err != nil {
 			return fmt.Errorf("update event status: %w", err)
 		}
+		r.eventService.RouteCompletedEvent(ctxTx, eventUUID, data)
 		return nil
 	}); err != nil {
 
