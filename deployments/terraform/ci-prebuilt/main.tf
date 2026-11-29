@@ -19,7 +19,7 @@ resource "docker_image" "downloader" {
 }
 
 resource "docker_image" "migration" {
-  name         = "ghcr.io/sbminimalistics/cctv-visionfusion/downloader:${var.migration_image_tag}"
+  name         = "ghcr.io/sbminimalistics/cctv-visionfusion/migration:${var.migration_image_tag}"
   keep_locally = true
 }
 
