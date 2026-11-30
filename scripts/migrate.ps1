@@ -39,7 +39,7 @@ $runningContainer = docker ps -q -f "name=^db-dev$"
 
 try {
     if (-not $runningContainer) {
-        Write-Host "[0/2] Starting temporary db-dev container..." -ForegroundColor Yellow
+        Write-Host "[0/3] Starting temporary db-dev container..." -ForegroundColor Yellow
         docker rm -f db-dev 2>$null | Out-Null
 
         $dbName = if (${env:DB_NAME}) { $env:DB_NAME } else {"cctv-vf_database"}
@@ -94,7 +94,7 @@ try {
         Remove-Item -Path $initSqlPath -Force
     }
 
-    Write-Host "[1/2] running DB migration ($Direction)..." -ForegroundColor Cyan
+    Write-Host "[1/3] running DB migration ($Direction)..." -ForegroundColor Cyan
     Push-Location services/migration
     try {
         go run ./cmd/app $Direction
@@ -104,7 +104,7 @@ try {
         Pop-Location
     }
 
-    Write-Host "[2/2] regenerating GORM models..." -ForegroundColor Cyan
+    Write-Host "[2/3] regenerating GORM models..." -ForegroundColor Cyan
     Push-Location services/backend
     try {
         go run ./cmd/gormgen
@@ -114,7 +114,18 @@ try {
         Pop-Location
     }
 
-    Write-Host "schema migrated ($Direction) and GORM models updated" -ForegroundColor Green
+    Write-Host "[3/3] regenerating kysely models..." -ForegroundColor Cyan
+    Push-Location services/dashboard
+    try {
+        $env:DATABASE_URL = "postgres://${updaterUser}:${updaterPass}@${env:DB_HOST}:${env:DB_PORT}/${env:DB_NAME}"
+        npm run db:codegen
+        if ($LASTEXITCODE -ne 0) { throw "kysely model generation failed" }
+    }
+    finally {
+        Pop-Location
+    }
+
+    Write-Host "schema migrated ($Direction), GORM and kysely models updated" -ForegroundColor Green
 }
 finally {
     if ($startedTemporaryDb) {

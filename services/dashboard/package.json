@@ -8,6 +8,7 @@
         "start": "node --import ./dist/instrumentation.js dist/app.js",
         "dev": "tsx watch src/app.ts",
         "build": "esbuild src/app.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/app.js --external:amqplib --external:dotenv & esbuild src/instrumentation.ts --target=node24 --format=esm --outfile=dist/instrumentation.js",
+        "db:codegen": "node scripts/codegen.mjs",
         "test": "echo \"Error: no test specified\" && exit 1"
     },
     "author": "",
@@ -26,14 +27,18 @@
         "dotenv": "^18.0.7",
         "fast-xml-parser": "^5.11.2",
         "hono": "^4.13.13",
+        "kysely": "^0.29.9",
+        "pg": "^8.23.1",
         "pino": "^10.4.0",
-        "postgres": "^3.4.9",
         "ts-proto": "^2.18.0"
     },
     "devDependencies": {
         "@types/amqplib": "^0.10.8",
         "@types/node": "^26.6.5",
+        "@types/pg": "^8.23.1",
         "esbuild": "^0.28.2",
-        "tsx": "^4.23.15"
+        "kysely-codegen": "^0.20.0",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
     }
 }
