@@ -54,40 +54,18 @@ try {
         $updaterPass = $env:MIGRATION_DB_PASS
 
         $initSqlPath = "${PSScriptRoot}/init-multi-user.sql"
-        $sqlContent = @"
--- Create application-specific roles/users
-CREATE USER ${updaterUser} WITH PASSWORD '${updaterPass}';
-CREATE USER ${backendUser} WITH PASSWORD '${backendPass}';
-CREATE USER ${dashboardUser} WITH PASSWORD '${dashboardPass}';
-
--- provision schemas
-CREATE SCHEMA ${backendSchema} AUTHORIZATION ${backendUser};
-CREATE SCHEMA ${dashboardSchema} AUTHORIZATION ${dashboardUser};
-
--- grant the migrator permissions to create things inside both schemas
-GRANT CREATE, USAGE ON SCHEMA ${backendSchema} TO ${updaterUser};
-GRANT CREATE, USAGE ON SCHEMA ${dashboardSchema} TO ${updaterUser};
-
--- grant targeted schema permissions to maintain complete application safety boundaries
-GRANT ALL ON SCHEMA ${backendSchema} TO ${backendUser};
-GRANT ALL ON SCHEMA ${dashboardSchema} TO ${dashboardUser};
-
--- default privileges explicitly by SCHEMA
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${backendSchema} 
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${backendUser};
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${backendSchema}
-    GRANT USAGE, SELECT ON SEQUENCES TO ${backendUser};
-
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${dashboardSchema} 
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${dashboardUser};
-ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${dashboardSchema}
-    GRANT USAGE, SELECT ON SEQUENCES TO ${dashboardUser};
-
--- set user searrch_path
-ALTER ROLE ${backendUser} SET search_path TO ${backendSchema};
-ALTER ROLE ${dashboardUser} SET search_path TO ${dashboardSchema};
-"@
-        Set-Content -Path ${initSqlPath} -Value ${sqlContent} -Encoding UTF8
+        $initUsersTemplate = "${PSScriptRoot}\..\resources\sql\postgres-init-users.sql.tmpl"
+        $rawTemplate = Get-Content -Path $initUsersTemplate -Raw
+        $initSqlContent = [regex]::Replace($rawTemplate, '\$\{([a-zA-Z0-9_]+)\}', {
+            param($match)
+            $varName = $match.Groups[1].Value
+            $var = Get-Variable -Name $varName -ErrorAction SilentlyContinue
+            if ($null -eq $var) {
+                throw "Template variable `${$varName}` is not defined in script scope."
+            }
+            return $var.Value
+        })
+        Set-Content -Path ${initSqlPath} -Value ${initSqlContent} -Encoding UTF8
 
         docker run -d --name db-dev `
             -e "POSTGRES_USER=${env:DB_ADMIN_USER}" `

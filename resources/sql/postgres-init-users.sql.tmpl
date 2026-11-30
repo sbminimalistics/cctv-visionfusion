@@ -29,3 +29,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE ${updaterUser} IN SCHEMA ${dashboardSchema}
 -- set user searrch_path
 ALTER ROLE ${backendUser} SET search_path TO ${backendSchema};
 ALTER ROLE ${dashboardUser} SET search_path TO ${dashboardSchema};
+
+-- citex enables case-insensitive text
+CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA ${dashboardSchema};
