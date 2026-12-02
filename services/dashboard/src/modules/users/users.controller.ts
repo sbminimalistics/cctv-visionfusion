@@ -46,14 +46,14 @@ export function createUsersRoutes({
             c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || null;
         const userAgent = c.req.header("user-agent") || null;
 
-        // 1. Create the user in Postgres
+        // create the user in Postgres
         const user = await usersService.create({
             email: parsed.data.email,
             username: parsed.data.username,
             password: parsed.data.password,
         });
 
-        // 2. Create initial session & set HttpOnly cookie
+        // create initial session & set HttpOnly cookie
         const { rawToken, expiresAt } = await sessionsService.createForUser({
             userId: user.id,
             ipAddress,

@@ -47,6 +47,12 @@ Device, event composition and RabbitMQ routing configurations should be set in [
 PS C:\cctv-visionfusion> powershell scripts/proto.ps1
 ```
 
+## PostgreSQL schemas migration
+
+```powershell
+PS C:\cctv-visionfusion> powershell scripts/migrate.ps1 [up/down]
+```
+
 ## Development
 
 before starting development script:
