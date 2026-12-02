@@ -1,34 +1,41 @@
-import postgres from "postgres";
+// src/db/index.ts
+import { Pool } from "pg";
+import { Kysely, PostgresDialect } from "kysely";
+import type { DB } from "./types.js";
+import { config } from "../config";
 
-const DB_HOST = process.env.DB_HOST;
-const DB_PORT = process.env.DB_PORT;
-const DB_NAME = process.env.DB_NAME;
-const DB_USER = process.env.DASHBOARD_DB_USER;
-const DB_PASS = process.env.DASHBOARD_DB_PASS;
+export type Database = Kysely<DB>;
 
-let sql: postgres.Sql = async function (input: string) {
-    console.error("postgres client is not ready");
-} as unknown as postgres.Sql;
+let instance: Database | null = null;
 
-const options: postgres.Options<{}> = {
-    host: DB_HOST,
-    port: parseInt(DB_PORT || ""),
-    database: DB_NAME,
-    username: DB_USER,
-    password: DB_PASS,
-};
+export function getDb(): Database {
+    if (instance) return instance;
 
-if (
-    Object.values(options).reduce((acc, val: string | number) => {
-        return acc && val != null && val != "" && val !== 0;
-    }, true) === false
-) {
-    console.error(
-        "database connection options missing,",
-        `values provided ${JSON.stringify(options)}`,
-    );
-} else {
-    sql = postgres(options);
+    const pool = new Pool({
+        host: config.db.host,
+        port: config.db.port,
+        database: config.db.name,
+        user: config.db.user,
+        password: config.db.pass,
+        max: 10,
+        idleTimeoutMillis: 20_000,
+        connectionTimeoutMillis: 10_000,
+    });
+
+    pool.on("error", (err) => {
+        console.error("Unexpected PostgreSQL idle client error", err);
+    });
+
+    instance = new Kysely<DB>({
+        dialect: new PostgresDialect({ pool }),
+    }).withSchema(config.db.schema!);
+
+    return instance;
 }
 
-export default sql;
+export async function closeDb() {
+    if (instance) {
+        await instance.destroy();
+        instance = null;
+    }
+}

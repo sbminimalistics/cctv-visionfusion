@@ -23,13 +23,6 @@ export default class RMQClient {
                 timeout: 10000,
             });
             console.log("RabbitMQ connection successfully started");
-
-            // global shutdown hook for the entire shared connection
-            process.once("SIGINT", async () => {
-                console.log("closing global RabbitMQ connection...");
-                await this.connection?.close();
-                process.exit(0);
-            });
         } catch (err) {
             console.error(
                 "failed to connect to RabbitMQ, retrying in 10s...",
@@ -84,7 +77,10 @@ export default class RMQClient {
                                     "messaging.rabbitmq.routing_key",
                                     routingInfo,
                                 );
-                                logger.info({queueName, routingKey: routingInfo})
+                                logger.info({
+                                    queueName,
+                                    routingKey: routingInfo,
+                                });
 
                                 const msg = msgF.decode(message.content);
                                 await onMessage(msg); // awaits async SSE broadcast before acking!
@@ -118,5 +114,9 @@ export default class RMQClient {
             console.log("Retrying in 10s ...");
             setTimeout(() => this.initialize(this.connectionOptions), 10000);
         }
+    }
+
+    async close() {
+        await this.connection?.close();
     }
 }
