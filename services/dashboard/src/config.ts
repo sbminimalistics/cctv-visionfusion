@@ -25,8 +25,8 @@ function requirePort(name: string): number {
 export const config = {
     nodeEnv: process.env.NODE_ENV || "development",
     isProduction: process.env.NODE_ENV === "production",
-    port: requirePort("BFF_PPORT"),
-    apiPrefix: requirePort("BFF_API_PREFIX"),
+    port: requirePort("BFF_PORT"),
+    apiPrefix: requireEnv("BFF_API_PREFIX"),
 
     db: {
         host: requireEnv("DB_HOST"),

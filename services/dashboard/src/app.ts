@@ -1,7 +1,7 @@
 import "./instrumentation";
 import rmq from "./messaging/rmq.client";
 import { closeDb, getDb } from "./db/client";
-import { apiRouter } from "./routes/api";
+import { createApiRoutes } from "./routes/api";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { DeviceEvent, CompositeEvent } from "../proto/events";
@@ -74,6 +74,7 @@ async function bootstrap() {
         throw new Error("BFF_API_PREFIX not set");
     }
     app.use(process.env.BFF_API_PREFIX + "/*", cors());
+    const apiRouter = createApiRoutes({services, middleware});
     app.route(process.env.BFF_API_PREFIX, apiRouter);
 
     logger.info({
