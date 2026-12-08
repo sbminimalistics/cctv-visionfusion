@@ -34,8 +34,6 @@ if (Test-Path $envFilePath) {
 }
 
 # translate regular env values to Vite specific
-$env:VITE_BFF_HOST = $env:BFF_HOST
-$env:VITE_BFF_PORT = $env:BFF_PORT
 $env:VITE_BFF_API_PREFIX = $env:BFF_API_PREFIX
 
 Write-Host "[dev] starting local infrastructure..." -ForegroundColor Cyan

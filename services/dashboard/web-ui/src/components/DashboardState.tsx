@@ -10,16 +10,30 @@ import SSEClient from "./SSEClient";
 import { DeviceEvent, CompositeEvent } from "../../../proto/events";
 import { env } from "../config/env";
 
+export interface User {
+    username?: string;
+    email?: string;
+    authenticated: boolean;
+}
+
 interface DashboardState {
     recentEvents: DeviceEvent[];
     latestDetectionsByEventId: Record<string, CompositeEvent>;
     isConnected: boolean;
+    user: User;
+}
+
+interface UserAuthentication {
+    username?: string | undefined;
+    email?: string | undefined;
+    authenticated: boolean;
 }
 
 type DashboardAction =
     | { type: "SSE_STATUS"; connected: boolean }
     | { type: "DEVICE_EVENT"; payload: DeviceEvent }
     | { type: "COMPOSITE_EVENT"; payload: CompositeEvent }
+    | { type: "AUTHENTICATED"; payload: UserAuthentication }
     | { type: "CLEAR_EVENTS" };
 
 const MAX_RECENT_EVENTS = 100;
@@ -28,6 +42,9 @@ const initialState: DashboardState = {
     recentEvents: [],
     latestDetectionsByEventId: {},
     isConnected: false,
+    user: {
+        authenticated: false,
+    },
 };
 
 function dashboardReducer(
@@ -63,6 +80,17 @@ function dashboardReducer(
                 latestDetectionsByEventId: {},
             };
 
+        case "AUTHENTICATED":
+            return {
+                ...state,
+                user: {
+                    ...state.user,
+                    authenticated: action.payload.authenticated,
+                    username: action.payload.username,
+                    email: action.payload.email,
+                },
+            };
+
         default:
             return state;
     }
@@ -76,13 +104,17 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     const [state, dispatch] = useReducer(dashboardReducer, initialState);
 
     useEffect(() => {
+        if (!state.user.authenticated) {
+            return;
+        }
         const client = SSEClient.getInstance();
-        
-        const sseSource = new URL(env.BFF_HOST);
-        sseSource.port = env.BFF_PORT;
-        const prefix = (env.BFF_API_PREFIX ?? "").replace(/\/+$/, "");
-        sseSource.pathname = `${prefix}/sse`;
-        client.connect(sseSource);
+
+        // const sseSource = new URL(env.BFF_HOST);
+        // sseSource.port = env.BFF_PORT;
+        // const prefix = (env.BFF_API_PREFIX ?? "").replace(/\/+$/, "");
+        // sseSource.pathname = `${prefix}/sse`;
+        // client.connect(sseSource);
+        client.connect(`${env.BFF_API_PREFIX}/sse`);
 
         const offCameraEvent = client.on("device_event", (raw) => {
             dispatch({
@@ -103,7 +135,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             offDetection();
             client.shutDown();
         };
-    }, []);
+    }, [state]);
 
     return (
         <DashboardStateContext.Provider value={state}>
