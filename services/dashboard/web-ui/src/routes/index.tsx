@@ -1,14 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useDashboardState } from "../components/DashboardState";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useUserState } from "../components/UserState";
 
 export const Route = createFileRoute("/")({
     component: Index,
 });
 
 function Index() {
-    const state = useDashboardState();
+    const user = useUserState();
 
-    if (state.user.authenticated) return null;
+    if (user.authenticated) {
+        return <Navigate to="/" />;
+    }
 
     return (
         <div className="p-2 text-center">

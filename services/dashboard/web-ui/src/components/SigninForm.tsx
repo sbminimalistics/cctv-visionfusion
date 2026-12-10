@@ -6,7 +6,7 @@ import {
     ApiValidationError,
     type ValidationErrorResponse,
 } from "../lib/errors";
-import type { User } from "./DashboardState";
+import type { User } from "./UserState";
 
 interface LoginValues {
     identifier: string;

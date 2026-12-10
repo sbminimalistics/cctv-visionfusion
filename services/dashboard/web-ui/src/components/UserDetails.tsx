@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useDashboardState } from "./DashboardState";
+import { useUserState } from "./UserState";
 import { useMutation } from "@tanstack/react-query";
 import {
     ApiValidationError,
@@ -9,9 +9,9 @@ import { env } from "../config/env";
 import { useEffect } from "react";
 
 export function UserDetails({ onLogout }: { onLogout: () => void }) {
-    const state = useDashboardState();
+    const state = useUserState();
 
-    useEffect(() => {}, [state.user])
+    useEffect(() => {}, [state])
 
     const mutation = useMutation<unknown, ApiValidationError>({
         mutationFn: async () => {
@@ -38,13 +38,13 @@ export function UserDetails({ onLogout }: { onLogout: () => void }) {
         },
     });
 
-    const identifier = state.user.username || state.user.email;
+    const identifier = state.username || state.email;
 
     return (
         <div className="flex flex-1 flex-row justify-between gap-2">
             <div>CCTV VisionFusion</div>
             <nav className="self-end flex gap-2">
-                {state.user.authenticated ? (
+                {state.authenticated ? (
                     <div className="flex flex-row gap-2">
                         {identifier ? (
                             <>

@@ -14,7 +14,7 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
-        // port: 8888,
+        port: 8888,
         proxy: {
             "/api": {
                 target: "http://localhost:8002",
@@ -22,5 +22,7 @@ export default defineConfig({
                 // rewrite: (path) => path.replace(/^\/api/, ""),
             },
         },
+        strictPort: true,
     },
+    envDir: false,
 });

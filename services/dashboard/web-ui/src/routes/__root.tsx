@@ -1,27 +1,28 @@
 import { createRootRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { UserDetails } from "../components/UserDetails";
-import {
-    useDashboardDispatch,
-    useDashboardState,
-} from "../components/DashboardState";
+import { useUserDispatch, useUserState } from "../components/UserState";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import { env } from "../config/env";
+// import DeviceSummary from "../components/DeviceSummary";
+import { useHeaderTarget } from "../components/HeaderPortalContext";
 
 const RootLayout = () => {
-    const state = useDashboardState();
-    const dispatch = useDashboardDispatch();
+    const state = useUserState();
+    const dispatch = useUserDispatch();
     const navigate = useNavigate();
+    const headerRef = useHeaderTarget();
 
     const { data } = useQuery({
         queryKey: ["repoData"],
         queryFn: async () => {
-            const response = await fetch(`${env.BFF_API_PREFIX}/sessions/current`);
+            const response = await fetch(
+                `${env.BFF_API_PREFIX}/sessions/current`,
+            );
             if (!response.ok) throw new Error("Failed to fetch repo data");
 
             const res = await response.json();
-            if (state.user.authenticated !== true && res.user.id != null) {
+            if (state.authenticated !== true && res.user.id != null) {
                 dispatch({
                     type: "AUTHENTICATED",
                     payload: {
@@ -36,16 +37,21 @@ const RootLayout = () => {
     });
 
     useEffect(() => {
-        if (state.user.authenticated) {
+        if (state.authenticated) {
             navigate({ to: "/events", replace: true });
         } else {
             navigate({ to: "/", replace: true });
         }
-    }, [state.user.authenticated, navigate]);
+    }, [state.authenticated, navigate]);
+
+    const Devtools =
+        import.meta.env.MODE === "dev"
+            ? React.lazy(() => import("../DevtoolsPanel"))
+            : () => null;
 
     return (
         <>
-            <div className="flex flex-2 p-2 pt-1 flex-row">
+            <div className="flex flex-2 p-2 pt-1 flex-col gap-1 border-b border-gray-300">
                 <UserDetails
                     onLogout={() => {
                         dispatch({
@@ -57,8 +63,11 @@ const RootLayout = () => {
                     }}
                 />
             </div>
+            <div ref={headerRef} className="sticky top-0 bg-white border-b border-gray-300 pb-1"></div>
             <Outlet />
-            <TanStackRouterDevtools />
+            <Suspense fallback={null}>
+                <Devtools />
+            </Suspense>
         </>
     );
 };

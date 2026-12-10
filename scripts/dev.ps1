@@ -247,7 +247,7 @@ $Services = @(
         Color = "DarkGray"
         Dir   = Join-Path $projectRootDir "services/dashboard/web-ui"
         File  = "node.exe"
-        Args  = @(".\node_modules\vite\bin\vite.js", "--port", "8888")
+        Args  = @(".\node_modules\vite\bin\vite.js", "--mode", "dev")
     },
     @{
         Name  = "CV"
