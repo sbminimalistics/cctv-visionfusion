@@ -42,3 +42,5 @@ downloads
 
 services/cv/__pycache__
 services/cv/models
+
+**/*.log
