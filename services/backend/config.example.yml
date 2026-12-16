@@ -8,6 +8,7 @@ edge_devices:
       manufacturer: "hikvision"
       device_type: "camera"
       picture_path: "/ISAPI/Streaming/channels/101/picture"
+      detection_on_type_regex: "^videoloss|VMD$"
 
 event_compositions:
     - id: "composition_000"

@@ -26,11 +26,17 @@ var (
 	createEventServiceOnce sync.Once
 )
 
+type DeviceConfigProvider interface {
+	GetByDeviceID(id string) config.EdgeDeviceConfig
+}
+
 type EventService struct {
 	rmqClient *messaging.RMQClient
 	store     *db.Store
 	linkSvc   *DownloadLinkService
 	routing   []config.Route
+
+	DeviceConfigProvider DeviceConfigProvider
 }
 
 func (r *EventService) SaveEvent(ctx context.Context, data edge_device.EventPacket) error {
@@ -78,8 +84,8 @@ func (r *EventService) ProcessEvent(ctx context.Context, ev edge_device.EventPac
 	deviceEvent := mappers.DeviceEventToProto(ev)
 	r.publishMatchingRoutes(ctx, ev.DeviceID, ev.Parsed.GetEventType(), false, deviceEvent)
 
-	// if ev.Parsed.GetEventType() == "fielddetection" {
-	if ev.Parsed.GetEventType() == "VMD" {
+	deviceConfig := r.DeviceConfigProvider.GetByDeviceID(ev.DeviceID)
+	if deviceConfig.DetectionOnTypeRegex.MatchString(ev.Parsed.GetEventType()) {
 		r.SaveEvent(ctx, ev)
 		now := time.Now().UTC()
 		token, expiry, err := r.linkSvc.GetNewToken(
@@ -155,13 +161,15 @@ func InitEventService(
 	linkSvc *DownloadLinkService,
 	rmqClient *messaging.RMQClient,
 	routing []config.Route,
+	deviceConfigProvider DeviceConfigProvider,
 ) *EventService {
 	createEventServiceOnce.Do(func() {
 		eventServiceInstance = &EventService{
-			store:     store,
-			linkSvc:   linkSvc,
-			rmqClient: rmqClient,
-			routing:   routing,
+			store:                store,
+			linkSvc:              linkSvc,
+			rmqClient:            rmqClient,
+			routing:              routing,
+			DeviceConfigProvider: deviceConfigProvider,
 		}
 
 	})

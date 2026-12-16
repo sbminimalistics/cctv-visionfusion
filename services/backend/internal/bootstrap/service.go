@@ -21,7 +21,7 @@ func WireServices(ctx context.Context, store *db.Store, rmqClient *messaging.RMQ
 	slog.Info("starting download link service ...")
 
 	dlService := services.InitDownloadLinkService(ctx)
-	eventService := services.InitEventService(store, dlService, rmqClient, config.Config.Routing)
+	eventService := services.InitEventService(store, dlService, rmqClient, config.Config.Routing, config.Config.GetEdgeDeviceConfigProvider())
 	detectionService := services.InitDetectionService(store)
 	detectionWFService := services.InitDetectionWorkflowService(store, detectionService, eventService)
 	slog.Info("services started")

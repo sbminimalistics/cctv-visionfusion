@@ -24,16 +24,16 @@ const (
 )
 
 type EdgeDeviceConfig struct {
-	Id                  string       `yaml:"id"`
-	Protocol            string       `yaml:"protocol"`
-	Host                string       `yaml:"host"`
-	Port                port         `yaml:"port"`
-	User                string       `yaml:"user"`
-	Password            string       `yaml:"password"`
-	Manufacturer        Manufacturer `yaml:"manufacturer"`
-	DeviceType          DeviceType   `yaml:"device_type"`
-	DestinationExchange string       `yaml:"destination_exchange"`
-	PicturePath         string       `yaml:"picture_path"`
+	Id                   string          `yaml:"id"`
+	Protocol             string          `yaml:"protocol"`
+	Host                 string          `yaml:"host"`
+	Port                 port            `yaml:"port"`
+	User                 string          `yaml:"user"`
+	Password             string          `yaml:"password"`
+	Manufacturer         Manufacturer    `yaml:"manufacturer"`
+	DeviceType           DeviceType      `yaml:"device_type"`
+	PicturePath          string          `yaml:"picture_path"`
+	DetectionOnTypeRegex EventTypeRegexp `yaml:"detection_on_type_regex"`
 }
 
 type CompositionSourceConfig struct {
@@ -66,11 +66,11 @@ type RabbitMQConfig struct {
 	QueueDetectionsCompleted string `yaml:"queue_detections_completed" env:"RMQ_QUEUE_BACKEND_DETECTIONS_COMPLETED"`
 }
 
-type RouteSourceEventRegexp struct {
+type EventTypeRegexp struct {
 	*regexp.Regexp
 }
 
-func (r *RouteSourceEventRegexp) UnmarshalText(text []byte) error {
+func (r *EventTypeRegexp) UnmarshalText(text []byte) error {
 	re, err := regexp.Compile(string(text))
 	if err != nil {
 		return fmt.Errorf("invalid regular expression in yaml: %w", err)
@@ -79,7 +79,7 @@ func (r *RouteSourceEventRegexp) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func (r *RouteSourceEventRegexp) SetValue(s string) error {
+func (r *EventTypeRegexp) SetValue(s string) error {
 	re, err := regexp.Compile(s)
 	if err != nil {
 		return fmt.Errorf("invalid regular expression in env: %w", err)
@@ -89,8 +89,8 @@ func (r *RouteSourceEventRegexp) SetValue(s string) error {
 }
 
 type RouteSource struct {
-	SourceID        string                  `yaml:"source_id"`
-	EventTypeRegexp *RouteSourceEventRegexp `yaml:"event_type_regexp"`
+	SourceID        string           `yaml:"source_id"`
+	EventTypeRegexp *EventTypeRegexp `yaml:"event_type_regexp"`
 }
 
 type Route struct {
@@ -116,7 +116,20 @@ type AppConfig struct {
 	EventCooldown     time.Duration            `env:"BACKEND_EVENT_COOLDOWN" env-default:"5s"`
 }
 
+func (r *AppConfig) GetEdgeDeviceConfigProvider() *EdgeDeviceConfigProvider {
+	return &DeviceConfigProvider
+}
+
+type EdgeDeviceConfigProvider struct {
+	config map[string]EdgeDeviceConfig
+}
+
+func (r *EdgeDeviceConfigProvider) GetByDeviceID(id string) EdgeDeviceConfig {
+	return r.config[id]
+}
+
 var Config AppConfig
+var DeviceConfigProvider EdgeDeviceConfigProvider
 
 func init() {
 	var config AppConfig
@@ -144,4 +157,14 @@ func init() {
 	}
 
 	Config = config
+
+	edgeDevices := make(map[string]EdgeDeviceConfig)
+
+	for _, c := range config.EdgeDevices {
+		edgeDevices[c.Id] = c
+	}
+
+	DeviceConfigProvider = EdgeDeviceConfigProvider{
+		config: edgeDevices,
+	}
 }

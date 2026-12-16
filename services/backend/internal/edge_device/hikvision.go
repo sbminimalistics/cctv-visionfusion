@@ -9,11 +9,12 @@ import (
 )
 
 const (
-	IO            DeviceEventType = "IO"
-	VMD           DeviceEventType = "VMD"
-	LineDetection DeviceEventType = "linedetection"
-	VideoLoss     DeviceEventType = "videoloss"
-	ANY           DeviceEventType = "*"
+	IO             DeviceEventType = "IO"
+	VMD            DeviceEventType = "VMD"
+	FieldDetection DeviceEventType = "fielddetection"
+	LineDetection  DeviceEventType = "linedetection"
+	VideoLoss      DeviceEventType = "videoloss"
+	ANY            DeviceEventType = "*"
 )
 
 type HikvisionParsedMessage struct {
