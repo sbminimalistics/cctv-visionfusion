@@ -1,6 +1,6 @@
 import time
 import pika
-from opentelemetry import trace, propagate
+from opentelemetry import trace, propagate, baggage, context
 
 
 class RabbitMQClient:
@@ -48,15 +48,17 @@ class RabbitMQClient:
         parent_ctx = propagate.extract(carrier)
         tracer = trace.get_tracer(__name__)
 
-        with tracer.start_as_current_span("rmq.consume", context=parent_ctx):
-            try:
-                self.on_message_received(body)
-                # acknowledge completion back to RMQ
-                ch.basic_ack(delivery_tag=method.delivery_tag)
-            except Exception as e:
-                print(f"execution error, rejecting message: {e}")
-                # reject message and put it back in queue for a retry
-                ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
+        token = context.attach(parent_ctx)
+        try:
+            with tracer.start_as_current_span("rmq.consume"):
+                try:
+                    self.on_message_received(body)
+                    ch.basic_ack(delivery_tag=method.delivery_tag)
+                except Exception as e:
+                    print(f"execution error, rejecting message: {e}")
+                    ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
+        finally:
+            context.detach(token)
 
     def publish(self, exchange: str, routing_key: str, body: bytes):
         """Publishes a message with the active OpenTelemetry traceparent header."""

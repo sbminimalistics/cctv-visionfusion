@@ -4,6 +4,8 @@ import sys
 from datetime import datetime, timezone
 from opentelemetry import trace, propagate
 from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.baggage.propagation import W3CBaggagePropagator
+from opentelemetry.propagators.composite import CompositePropagator
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
 
@@ -39,7 +41,14 @@ def init_telemetry(service_name: str = "cctv-CV") -> None:
     # initialize TracerProvider & W3C TraceContext propagator
     provider = TracerProvider()
     trace.set_tracer_provider(provider)
-    propagate.set_global_textmap(TraceContextTextMapPropagator())
+    propagate.set_global_textmap(
+        CompositePropagator(
+            [
+                TraceContextTextMapPropagator(),
+                W3CBaggagePropagator(),
+            ]
+        )
+    )
 
     # instruct root logger to output structured JSON with service & trace_id
     handler = logging.StreamHandler(sys.stdout)
