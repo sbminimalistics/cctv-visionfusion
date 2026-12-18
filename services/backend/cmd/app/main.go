@@ -63,9 +63,21 @@ func main() {
 	services := bootstrap.WireServices(ctx, store, rmqClient)
 
 	// wire controllers
-	_ = bootstrap.WireEdgeDeviceEventController(ctx, &wg, rmqClient, services.EventService)
+	_ = bootstrap.WireEdgeDeviceEventController(
+		ctx,
+		&wg,
+		rmqClient,
+		services.EventService,
+		services.CompositionManager,
+	)
 
-	_ = bootstrap.WireDetectionEventController(ctx, &wg, rmqClient, services.DetectionWFService)
+	_ = bootstrap.WireDetectionEventController(
+		ctx,
+		&wg,
+		rmqClient,
+		services.DetectionWFService,
+		services.CompositionManager,
+	)
 
 	// wire api enpoints
 	slog.Info("starting API", "port", config.Config.API.Port)

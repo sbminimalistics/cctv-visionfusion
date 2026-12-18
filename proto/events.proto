@@ -25,8 +25,9 @@ message DeviceEvent {
 message CompositeEvent {
     string uuid = 1;
     string id = 2;
-    repeated CompositeEventSource sources = 3;
-    google.protobuf.Timestamp event_time = 4;
+    repeated CompositeEventSource source_configs = 3;
+    repeated DeviceEvent sources = 4;
+    google.protobuf.Timestamp event_time = 5;
 }
 
 message CompositeEventSource {

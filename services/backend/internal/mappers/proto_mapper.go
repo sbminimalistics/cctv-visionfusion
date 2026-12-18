@@ -33,12 +33,14 @@ func DeviceEventToProto(packet edge_device.EventPacket) *events.DeviceEvent {
 
 // maps a domain CompositionTriggerErvent into its corresponding Protobuf structured message payload.
 func CompositionTriggerToProto(packet event.CompositionTriggerEvent) *events.CompositeEvent {
-	sources := toProtoSources(packet.Sources)
+	sourceConfigs := toProtoCompositionSources(packet.SourceConfigs)
+	sourceEvents := toProtoSourceEvents(packet.Sources)
 	return &events.CompositeEvent{
-		Uuid:      packet.GetUUID(),
-		Id:        packet.CompositionID,
-		Sources:   sources,
-		EventTime: timestamppb.Now(),
+		Uuid:          packet.GetUUID(),
+		Id:            packet.CompositionID,
+		SourceConfigs: sourceConfigs,
+		Sources:       sourceEvents,
+		EventTime:     timestamppb.Now(),
 	}
 }
 
@@ -52,7 +54,7 @@ func DeviceInstructionToProto(src DownloadInstructionBase) *downloads.DownloadIn
 	}
 }
 
-func toProtoSources(configs []config.CompositionSourceConfig) []*events.CompositeEventSource {
+func toProtoCompositionSources(configs []config.CompositionSourceConfig) []*events.CompositeEventSource {
 	protos := make([]*events.CompositeEventSource, len(configs))
 
 	for i := range configs {
@@ -62,6 +64,33 @@ func toProtoSources(configs []config.CompositionSourceConfig) []*events.Composit
 		}
 	}
 	return protos
+}
+
+func toProtoSourceEvents(configs []*event.EventContainer) []*events.DeviceEvent {
+	protos := make([]*events.DeviceEvent, len(configs))
+
+	for i := range configs {
+		protos[i] = &events.DeviceEvent{
+			Uuid:         configs[i].GetEventUUID().String(),
+			DeviceId:     configs[i].GetDeviceID(),
+			EventTime:    timestamppb.New(configs[i].GetEventTime()),
+			Manufacturer: configs[i].GetDeviceManufacturer(),
+			EventType:    configs[i].GetEventType(),
+			Detection:    toProtoDetections(configs[i].GetDetections()),
+		}
+	}
+	return protos
+}
+
+func toProtoDetections(ev *detections.DetectionCompletedEvent) *events.Detection {
+	if ev == nil {
+		return nil
+	}
+	d := &events.Detection{
+		Detections: ev.Detections,
+		Frame:      ev.Frame,
+	}
+	return d
 }
 
 func StoredEventToProto(evCaptured *model.CapturedEvent, detections *detections.DetectionCompletedEvent) *events.DeviceEvent {

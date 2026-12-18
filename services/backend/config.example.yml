@@ -16,12 +16,14 @@ event_compositions:
       sources:
           - device_id: "unique-device-id"
             event_type: "VMD"
+            only_with_detections: true
 
 routing:
     - source:
           source_id: "unique-device-id"
           event_type_regexp: "*"
       destination_exchange: "exchange_topic"
+      only_with_detections: true
     - source:
           source_id: "composition_000"
           event_type_regexp: "*"

@@ -30,7 +30,8 @@ export interface DeviceEvent {
 export interface CompositeEvent {
   uuid: string;
   id: string;
-  sources: CompositeEventSource[];
+  sourceConfigs: CompositeEventSource[];
+  sources: DeviceEvent[];
   eventTime: Date | undefined;
 }
 
@@ -292,7 +293,7 @@ export const DeviceEvent: MessageFns<DeviceEvent> = {
 };
 
 function createBaseCompositeEvent(): CompositeEvent {
-  return { uuid: "", id: "", sources: [], eventTime: undefined };
+  return { uuid: "", id: "", sourceConfigs: [], sources: [], eventTime: undefined };
 }
 
 export const CompositeEvent: MessageFns<CompositeEvent> = {
@@ -303,11 +304,14 @@ export const CompositeEvent: MessageFns<CompositeEvent> = {
     if (message.id !== "") {
       writer.uint32(18).string(message.id);
     }
-    for (const v of message.sources) {
+    for (const v of message.sourceConfigs) {
       CompositeEventSource.encode(v!, writer.uint32(26).fork()).join();
     }
+    for (const v of message.sources) {
+      DeviceEvent.encode(v!, writer.uint32(34).fork()).join();
+    }
     if (message.eventTime !== undefined) {
-      Timestamp.encode(toTimestamp(message.eventTime), writer.uint32(34).fork()).join();
+      Timestamp.encode(toTimestamp(message.eventTime), writer.uint32(42).fork()).join();
     }
     return writer;
   },
@@ -346,11 +350,19 @@ export const CompositeEvent: MessageFns<CompositeEvent> = {
               break;
             }
 
-            message.sources.push(CompositeEventSource.decode(reader, reader.uint32()));
+            message.sourceConfigs.push(CompositeEventSource.decode(reader, reader.uint32()));
             continue;
           }
           case 4: {
             if (tag !== 34) {
+              break;
+            }
+
+            message.sources.push(DeviceEvent.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
               break;
             }
 
@@ -373,9 +385,12 @@ export const CompositeEvent: MessageFns<CompositeEvent> = {
     return {
       uuid: isSet(object.uuid) ? globalThis.String(object.uuid) : "",
       id: isSet(object.id) ? globalThis.String(object.id) : "",
-      sources: globalThis.Array.isArray(object?.sources)
-        ? object.sources.map((e: any) => CompositeEventSource.fromJSON(e))
+      sourceConfigs: globalThis.Array.isArray(object?.sourceConfigs)
+        ? object.sourceConfigs.map((e: any) => CompositeEventSource.fromJSON(e))
+        : globalThis.Array.isArray(object?.source_configs)
+        ? object.source_configs.map((e: any) => CompositeEventSource.fromJSON(e))
         : [],
+      sources: globalThis.Array.isArray(object?.sources) ? object.sources.map((e: any) => DeviceEvent.fromJSON(e)) : [],
       eventTime: isSet(object.eventTime)
         ? fromJsonTimestamp(object.eventTime)
         : isSet(object.event_time)
@@ -392,8 +407,11 @@ export const CompositeEvent: MessageFns<CompositeEvent> = {
     if (message.id !== "") {
       obj.id = message.id;
     }
+    if (message.sourceConfigs?.length) {
+      obj.sourceConfigs = message.sourceConfigs.map((e) => CompositeEventSource.toJSON(e));
+    }
     if (message.sources?.length) {
-      obj.sources = message.sources.map((e) => CompositeEventSource.toJSON(e));
+      obj.sources = message.sources.map((e) => DeviceEvent.toJSON(e));
     }
     if (message.eventTime !== undefined) {
       obj.eventTime = message.eventTime.toISOString();
@@ -408,7 +426,8 @@ export const CompositeEvent: MessageFns<CompositeEvent> = {
     const message = createBaseCompositeEvent();
     message.uuid = object.uuid ?? "";
     message.id = object.id ?? "";
-    message.sources = object.sources?.map((e) => CompositeEventSource.fromPartial(e)) || [];
+    message.sourceConfigs = object.sourceConfigs?.map((e) => CompositeEventSource.fromPartial(e)) || [];
+    message.sources = object.sources?.map((e) => DeviceEvent.fromPartial(e)) || [];
     message.eventTime = object.eventTime ?? undefined;
     return message;
   },

@@ -79,7 +79,7 @@ func (r *EventService) SaveEvent(ctx context.Context, data edge_device.EventPack
 	return nil
 }
 
-func (r *EventService) ProcessEvent(ctx context.Context, ev edge_device.EventPacket) {
+func (r *EventService) HandleEvent(ctx context.Context, ev edge_device.EventPacket) {
 	routingKey := strings.Join([]string{"device.", ev.DeviceID, ".event"}, "")
 	deviceEvent := mappers.DeviceEventToProto(ev)
 	r.publishMatchingRoutes(ctx, ev.DeviceID, ev.Parsed.GetEventType(), false, deviceEvent)

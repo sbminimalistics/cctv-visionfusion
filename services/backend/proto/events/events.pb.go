@@ -163,8 +163,9 @@ type CompositeEvent struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
 	Uuid          string                  `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
 	Id            string                  `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	Sources       []*CompositeEventSource `protobuf:"bytes,3,rep,name=sources,proto3" json:"sources,omitempty"`
-	EventTime     *timestamppb.Timestamp  `protobuf:"bytes,4,opt,name=event_time,json=eventTime,proto3" json:"event_time,omitempty"`
+	SourceConfigs []*CompositeEventSource `protobuf:"bytes,3,rep,name=source_configs,json=sourceConfigs,proto3" json:"source_configs,omitempty"`
+	Sources       []*DeviceEvent          `protobuf:"bytes,4,rep,name=sources,proto3" json:"sources,omitempty"`
+	EventTime     *timestamppb.Timestamp  `protobuf:"bytes,5,opt,name=event_time,json=eventTime,proto3" json:"event_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -213,7 +214,14 @@ func (x *CompositeEvent) GetId() string {
 	return ""
 }
 
-func (x *CompositeEvent) GetSources() []*CompositeEventSource {
+func (x *CompositeEvent) GetSourceConfigs() []*CompositeEventSource {
+	if x != nil {
+		return x.SourceConfigs
+	}
+	return nil
+}
+
+func (x *CompositeEvent) GetSources() []*DeviceEvent {
 	if x != nil {
 		return x.Sources
 	}
@@ -299,13 +307,14 @@ const file_events_proto_rawDesc = "" +
 	"event_type\x18\x05 \x01(\tR\teventType\x125\n" +
 	"\tdetection\x18\x06 \x01(\v2\x12.cctv_vf.DetectionH\x00R\tdetection\x88\x01\x01B\f\n" +
 	"\n" +
-	"_detection\"\xa8\x01\n" +
+	"_detection\"\xe5\x01\n" +
 	"\x0eCompositeEvent\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x127\n" +
-	"\asources\x18\x03 \x03(\v2\x1d.cctv_vf.CompositeEventSourceR\asources\x129\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12D\n" +
+	"\x0esource_configs\x18\x03 \x03(\v2\x1d.cctv_vf.CompositeEventSourceR\rsourceConfigs\x12.\n" +
+	"\asources\x18\x04 \x03(\v2\x14.cctv_vf.DeviceEventR\asources\x129\n" +
 	"\n" +
-	"event_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\teventTime\"R\n" +
+	"event_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\teventTime\"R\n" +
 	"\x14CompositeEventSource\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x1d\n" +
 	"\n" +
@@ -338,13 +347,14 @@ var file_events_proto_depIdxs = []int32{
 	5, // 1: cctv_vf.Detection.frame:type_name -> cctv_vf.FrameMetadata
 	6, // 2: cctv_vf.DeviceEvent.event_time:type_name -> google.protobuf.Timestamp
 	0, // 3: cctv_vf.DeviceEvent.detection:type_name -> cctv_vf.Detection
-	3, // 4: cctv_vf.CompositeEvent.sources:type_name -> cctv_vf.CompositeEventSource
-	6, // 5: cctv_vf.CompositeEvent.event_time:type_name -> google.protobuf.Timestamp
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	3, // 4: cctv_vf.CompositeEvent.source_configs:type_name -> cctv_vf.CompositeEventSource
+	1, // 5: cctv_vf.CompositeEvent.sources:type_name -> cctv_vf.DeviceEvent
+	6, // 6: cctv_vf.CompositeEvent.event_time:type_name -> google.protobuf.Timestamp
+	7, // [7:7] is the sub-list for method output_type
+	7, // [7:7] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_events_proto_init() }

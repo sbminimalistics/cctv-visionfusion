@@ -15,6 +15,7 @@ type Services struct {
 	EventService        *services.EventService
 	DetectionService    *services.DetectionService
 	DetectionWFService  *services.DetectionWorkflowService
+	CompositionManager  *services.EventCompositionManager
 }
 
 func WireServices(ctx context.Context, store *db.Store, rmqClient *messaging.RMQClient) Services {
@@ -24,6 +25,7 @@ func WireServices(ctx context.Context, store *db.Store, rmqClient *messaging.RMQ
 	eventService := services.InitEventService(store, dlService, rmqClient, config.Config.Routing, config.Config.GetEdgeDeviceConfigProvider())
 	detectionService := services.InitDetectionService(store)
 	detectionWFService := services.InitDetectionWorkflowService(store, detectionService, eventService)
+	compositionManager := services.InitEventCompositionManager(config.Config.EventCompositions)
 	slog.Info("services started")
 
 	return Services{
@@ -31,5 +33,6 @@ func WireServices(ctx context.Context, store *db.Store, rmqClient *messaging.RMQ
 		EventService:        eventService,
 		DetectionService:    detectionService,
 		DetectionWFService:  detectionWFService,
+		CompositionManager:  compositionManager,
 	}
 }

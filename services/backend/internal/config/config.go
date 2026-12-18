@@ -37,8 +37,9 @@ type EdgeDeviceConfig struct {
 }
 
 type CompositionSourceConfig struct {
-	DeviceID  string `yaml:"device_id"`
-	EventType string `yaml:"event_type"`
+	DeviceID           string `yaml:"device_id"`
+	EventType          string `yaml:"event_type"`
+	OnlyWithDetections bool   `yaml:"only_with_detections"`
 }
 
 type EventCompositionConfig struct {

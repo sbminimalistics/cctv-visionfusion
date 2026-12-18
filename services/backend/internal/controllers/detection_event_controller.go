@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -13,26 +14,29 @@ import (
 	"google.golang.org/protobuf/proto"
 	"sbminimalistics.com/cctv-visionfusion/internal/config"
 	"sbminimalistics.com/cctv-visionfusion/internal/messaging"
-	"sbminimalistics.com/cctv-visionfusion/internal/services"
 	"sbminimalistics.com/cctv-visionfusion/proto/detections"
 )
+
+type DetectionsSink interface {
+	HandleDetections(ctx context.Context, detections *detections.DetectionCompletedEvent) error
+}
 
 type DetectionEventController struct {
 	rmqClient *messaging.RMQClient
 	wg        *sync.WaitGroup
-	service   *services.DetectionWorkflowService
+	sinks     []DetectionsSink
 }
 
 func NewDetectionEventController(
 	ctx context.Context,
 	rmq *messaging.RMQClient,
 	parentWG *sync.WaitGroup,
-	service *services.DetectionWorkflowService,
+	sinks ...DetectionsSink,
 ) *DetectionEventController {
 	var controller = DetectionEventController{
 		rmqClient: rmq,
 		wg:        parentWG,
-		service:   service,
+		sinks:     sinks,
 	}
 
 	err := rmq.StartConsumer(
@@ -57,6 +61,8 @@ func (r *DetectionEventController) detectionCompletedHandler(msgCtx context.Cont
 		return fmt.Errorf("proto unmarshal failed: %w", err)
 	}
 
+	// deviceID := baggage.FromContext(msgCtx).Member("device.id").Value()
+
 	detectionCtx, span := tracer.Start(
 		msgCtx,
 		"controller.detection.handling",
@@ -67,12 +73,19 @@ func (r *DetectionEventController) detectionCompletedHandler(msgCtx context.Cont
 	defer span.End()
 	slog.InfoContext(detectionCtx, "detection result received", "msq_raw", &msg)
 
-	err := r.service.CompleteDetection(detectionCtx, &msg)
+	var errs []error
 
-	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return fmt.Errorf("save detections: %w", err)
+	for _, sink := range r.sinks {
+		if err := sink.HandleDetections(detectionCtx, &msg); err != nil {
+			span.RecordError(err)
+			errs = append(errs, err)
+		}
+	}
+
+	if len(errs) > 0 {
+		combinedErr := errors.Join(errs...)
+		span.SetStatus(codes.Error, combinedErr.Error())
+		return fmt.Errorf("handle detections: %w", combinedErr)
 	}
 
 	return nil

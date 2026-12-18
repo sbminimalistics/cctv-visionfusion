@@ -8,7 +8,6 @@ import (
 	"sbminimalistics.com/cctv-visionfusion/internal/config"
 	"sbminimalistics.com/cctv-visionfusion/internal/controllers"
 	"sbminimalistics.com/cctv-visionfusion/internal/edge_device"
-	"sbminimalistics.com/cctv-visionfusion/internal/event"
 	"sbminimalistics.com/cctv-visionfusion/internal/messaging"
 	"sbminimalistics.com/cctv-visionfusion/internal/services"
 )
@@ -19,11 +18,11 @@ func WireEdgeDeviceEventController(
 	wg *sync.WaitGroup,
 	rmq *messaging.RMQClient,
 	service *services.EventService,
+	manager *services.EventCompositionManager,
 ) *controllers.EdgeDeviceEventController {
-	controller := controllers.NewDeviceEventController(rmq, wg, service)
-	for _, compositionConfig := range config.Config.EventCompositions {
-		c := event.NewComposition(compositionConfig)
-		controller.RegisterEventComposition(c)
+	controller := controllers.NewDeviceEventController(rmq, wg, service, manager)
+	for _, comp := range manager.GetCompositions() {
+		controller.RegisterEventComposition(comp)
 	}
 
 	// setup edge device inputs based on configuration data
@@ -65,12 +64,14 @@ func WireDetectionEventController(
 	wg *sync.WaitGroup,
 	rmq *messaging.RMQClient,
 	detectionWFService *services.DetectionWorkflowService,
+	manager *services.EventCompositionManager,
 ) *controllers.DetectionEventController {
 	controller := controllers.NewDetectionEventController(
 		ctx,
 		rmq,
 		wg,
 		detectionWFService,
+		manager,
 	)
 
 	return controller

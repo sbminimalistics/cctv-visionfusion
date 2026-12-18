@@ -23,7 +23,7 @@ type DetectionWorkflowService struct {
 	eventService     *EventService
 }
 
-func (r *DetectionWorkflowService) CompleteDetection(ctx context.Context, data *detections.DetectionCompletedEvent) error {
+func (r *DetectionWorkflowService) HandleDetections(ctx context.Context, data *detections.DetectionCompletedEvent) error {
 	eventID := data.GetEventUuid()
 	eventUUID, err := uuid.Parse(eventID)
 	if err != nil {
