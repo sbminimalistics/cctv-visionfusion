@@ -88,51 +88,6 @@ func main() {
 		if err != nil {
 			slog.Error("failed to start consumer", "error", err)
 		}
-
-		/* ch, err := rmqClient.Consume(ctx, config.Config.RabbitMQQueue, "downloader")
-
-		if err != nil {
-			slog.Error("call for consume failed", "error", err)
-		}
-
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-		messageReadLoop:
-			for {
-				select {
-				case <-ctx.Done():
-					break messageReadLoop
-				case src := <-ch:
-					err := rmqClient.Ack(src.DeliveryTag, false)
-					if err != nil {
-						continue
-					}
-					var msg downloads.DownloadInstruction
-					proto.Unmarshal(src.Body, &msg)
-					if src.Body == nil {
-						continue
-					}
-
-					data, err := downloader.ExchangeToken(msg.RedeemPath, msg.Token)
-					if err != nil {
-					} else {
-						savePrefix := path.Join(
-							config.Config.PathPrefix,
-							data.DestinationPath,
-						) + "/"
-						dl.DownloadBatch([]downloader.DownloadJob{
-							{
-								EventUUID:        data.EventUUID,
-								URL:              data.PictureURL,
-								SavePrefix:       savePrefix,
-								SaveBaseFilename: data.EventUUID.String(),
-							},
-						})
-					}
-				}
-			}
-		}() */
 	}
 
 	// listen to the progress reports over the channel
