@@ -290,6 +290,11 @@ variable "cv_model_names_path" {
   description = "Path to object detection names file"
 }
 
+variable "cv_seaweed_move_path_prefix" {
+  type        = string
+  description = "Prefix for seaweed objects after they get processed"
+}
+
 variable "backend_api_host" {
   type        = string
   description = "Host of backend service api"

@@ -22,7 +22,8 @@ resource "docker_container" "cctv-vf_cv_container" {
     "CV_SEAWEED_USER=${var.seaweed_cv_user}",
     "CV_SEAWEED_PASS=${var.seaweed_cv_pass}",
     "CV_MODEL_PATH=${var.cv_model_path}",
-    "CV_MODEL_NAMES_PATH=${var.cv_model_names_path}"
+    "CV_MODEL_NAMES_PATH=${var.cv_model_names_path}",
+    "CV_SEAWEED_MOVE_PATH_PREFIX=${var.cv_seaweed_move_path_prefix}"
   ]
 
   depends_on = [

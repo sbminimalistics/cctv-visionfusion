@@ -42,6 +42,7 @@ def main():
         seaweed=seaweed,
         detector=detector,
         rmq_client=rmq_client,
+        move_to_prefix=config.seaweed_move_prefix,
     )
 
     try:

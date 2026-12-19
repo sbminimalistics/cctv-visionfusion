@@ -61,6 +61,7 @@ module "stack" {
 
   cv_model_path = var.cv_model_path
   cv_model_names_path = var.cv_model_names_path
+  cv_seaweed_move_path_prefix = var.cv_seaweed_move_path_prefix
 
   backend_api_host = var.backend_api_host
   backend_api_port = var.backend_api_port

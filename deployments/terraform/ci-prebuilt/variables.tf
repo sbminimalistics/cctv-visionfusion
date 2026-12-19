@@ -267,6 +267,11 @@ variable "cv_model_names_path" {
   default     = "models/yolov10_config.json"
 }
 
+variable "cv_seaweed_move_path_prefix" {
+  type        = string
+  default     = "processed/"
+}
+
 variable "backend_api_host" {
   type        = string
   default     = "http://cctv-visionfusion-backend"

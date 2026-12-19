@@ -9,10 +9,17 @@ from google.protobuf.timestamp_pb2 import Timestamp
 
 
 class StreamProcessor:
-    def __init__(self, seaweed: SeaweedClient, detector: YOLODetector, rmq_client):
+    def __init__(
+        self,
+        seaweed: SeaweedClient,
+        detector: YOLODetector,
+        rmq_client,
+        move_to_prefix: str,
+    ):
         self.seaweed = seaweed
         self.detector = detector
         self.rmq_client = rmq_client
+        self.move_to_prefix = move_to_prefix
 
     def process_message(
         self, message_body: dict, confidence_threshold: float | None = None
@@ -21,7 +28,9 @@ class StreamProcessor:
 
         event = downloads_pb2.DownloadCompleteEvent()
         event.ParseFromString(message_body)
-        seaweed_object_key = f"{event.prefix.rstrip('/')}/{event.object_name}{event.extension}"
+        seaweed_object_key = (
+            f"{event.prefix.rstrip('/')}/{event.object_name}{event.extension}"
+        )
         file_bytes = self.seaweed.download_file_to_memory(seaweed_object_key)
 
         # convert raw bytes into a numpy array framework for opencv-python
@@ -68,6 +77,19 @@ class StreamProcessor:
         logging.info(
             f"detection found {len(detections)} objects for {seaweed_object_key}"
         )
+
+        clean_key = seaweed_object_key.lstrip("/")
+        _, _, remaining_path = clean_key.partition("/")
+        target_prefix = self.move_to_prefix.strip("/")
+
+        if remaining_path:
+            move_to = f"{target_prefix}/{remaining_path}"
+        else:
+            move_to = f"{target_prefix}/{clean_key}"
+
+        self.seaweed.move_file(seaweed_object_key, move_to)
+
+        logging.info(f"seaweeed object moved to {move_to}")
 
         proto_detections = []
         for item in detections:
