@@ -1,8 +1,18 @@
 <LifecycleConfiguration xmlns="http://amazonaws.com">
     <Rule>
-        <ID>CleanAllUnprocessedDeviceFeeds</ID>
+        <ID>CleanUnprocessedObjects</ID>
         <Filter>
             <Prefix>unprocessed/</Prefix>
+        </Filter>
+        <Status>Enabled</Status>
+        <Expiration>
+            <Days>1</Days>
+        </Expiration>
+    </Rule>
+    <Rule>
+        <ID>CleanProcessedNoDetectionObjects</ID>
+        <Filter>
+            <Prefix>processed/no_detections/</Prefix>
         </Filter>
         <Status>Enabled</Status>
         <Expiration>

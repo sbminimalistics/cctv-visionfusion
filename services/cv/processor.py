@@ -82,10 +82,13 @@ class StreamProcessor:
         _, _, remaining_path = clean_key.partition("/")
         target_prefix = self.move_to_prefix.strip("/")
 
+        subprefix = "" if len(detections) > 0 else "no_detections/"
+
+        move_to = ""
         if remaining_path:
-            move_to = f"{target_prefix}/{remaining_path}"
+            move_to = f"{target_prefix}/{subprefix}{remaining_path}"
         else:
-            move_to = f"{target_prefix}/{clean_key}"
+            move_to = f"{target_prefix}/{subprefix}{clean_key}"
 
         self.seaweed.move_file(seaweed_object_key, move_to)
 
@@ -124,7 +127,7 @@ class StreamProcessor:
             model_name=self.detector.model_name,
             detections=proto_detections,
             frame=detections_pb2.FrameMetadata(
-                seaweed_object_key=seaweed_object_key,
+                seaweed_object_key=move_to,
                 image_width=img_width,
                 image_height=img_height,
             ),
