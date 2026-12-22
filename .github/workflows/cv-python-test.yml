@@ -1,4 +1,4 @@
-name: backend Go Test
+name: cv python test
 
 on:
   push:

@@ -1,4 +1,4 @@
-name: backend Go Test
+name: backend Go test
 
 on:
   push:
