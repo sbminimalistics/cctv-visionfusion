@@ -1,10 +1,11 @@
-![backend Test Status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/backend-go-test.yml/badge.svg)
+![backend test status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/backend-go-test.yml/badge.svg)
+![cv test status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/cv-python-test.yml/badge.svg)
 
-![cbackend Build Status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-backend.yml/badge.svg)
-![cv Build Status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-cv.yml/badge.svg)
-![dashboard Build Status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-dashboard.yml/badge.svg)
-![downloader Build Status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-downloader.yml/badge.svg)
-![migration Build Status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-migration.yml/badge.svg)
+![cbackend build status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-backend.yml/badge.svg)
+![cv build status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-cv.yml/badge.svg)
+![dashboard build status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-dashboard.yml/badge.svg)
+![downloader build status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-downloader.yml/badge.svg)
+![migration build status](https://github.com/sbminimalistics/cctv-visionfusion/actions/workflows/build-migration.yml/badge.svg)
 
 # CCTV VisionFusion
 
