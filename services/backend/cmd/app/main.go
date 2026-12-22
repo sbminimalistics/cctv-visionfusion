@@ -8,6 +8,7 @@ import (
 	"sync"
 	"syscall"
 
+	"sbminimalistics.com/cctv-visionfusion/internal/api"
 	"sbminimalistics.com/cctv-visionfusion/internal/bootstrap"
 	"sbminimalistics.com/cctv-visionfusion/internal/config"
 	"sbminimalistics.com/cctv-visionfusion/internal/db"
@@ -80,8 +81,10 @@ func main() {
 	)
 
 	// wire api enpoints
+	serverHandler := api.CreateServer(services.DownloadLinkService)
+
 	slog.Info("starting API", "port", config.Config.API.Port)
-	wg.Go(func() { bootstrap.WireAPIServer(ctx) })
+	wg.Go(func() { bootstrap.WireAPIServer(ctx, serverHandler) })
 
 	<-ctx.Done()
 	slog.Info("shutdown initiated, waiting for edge streams to exit...")
