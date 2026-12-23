@@ -32,7 +32,7 @@ func CreateServer(download *services.DownloadLinkService) http.Handler {
 	})
 
 	otelHandler := otelhttp.NewHandler(
-		mux,
+		otelhttp.RouteMiddleware(mux),
 		"http-server",
 		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 			return r.Method + " " + r.URL.Path

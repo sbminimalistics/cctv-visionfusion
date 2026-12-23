@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"sbminimalistics.com/cctv-visionfusion/internal/services"
 )
 
@@ -80,5 +81,5 @@ func LinksRouter(download *services.DownloadLinkService) http.Handler {
 
 	linksMux.HandleFunc("POST /redeem", h.redeem)
 
-	return linksMux
+	return otelhttp.RouteMiddleware(linksMux)
 }
